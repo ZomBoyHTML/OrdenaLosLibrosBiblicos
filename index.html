@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ordena los libros bíblicos</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: black;
+            color: #00ec00;
+            font-family: "Courier New", monospace;
+            text-align: center;
+
+            margin: 0;
+            min-height: 100vh;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #menu,
+        #game,
+        #win {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-top: 20px;
+            font-size: clamp(28px, 4vw, 48px);
+            animation: glow 1.5s infinite alternate;
+        }
+
+        h2 {
+            margin-top: 20px;
+            font-size: clamp(20px, 3vw, 32px);
+            text-shadow: 0 0 10px #4ade80;
+        }
+
+        h2 span {
+            color: #4ade80;
+            text-shadow: 0 0 10px #00ff88;
+        }
+
+        #timer {
+            font-size: clamp(20px, 3vw, 30px);
+            margin: 10px 0;
+        }
+
+        button {
+            background: black;
+            border: 2px solid #4ade80;
+            color: #00ff88;
+            padding: 12px 20px;
+            margin: 10px;
+            cursor: pointer;
+            font-size: clamp(14px, 2vw, 18px);
+        }
+
+        button:hover {
+            background: #003322;
+        }
+
+        #hint {
+            font-size: clamp(16px, 2vw, 20px);
+            margin: 10px 0 20px;
+            opacity: 0.8;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        /* 🔥 GRID RESPONSIVE */
+        .list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+        }
+
+        /* 🔥 LIBROS MÁS GRANDES */
+        .book {
+            border: 1px solid #4ade80;
+            padding: 10px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: clamp(14px, 2vw, 18px);
+        }
+
+        /* EFECTOS */
+        .selected {
+            animation: blink 0.6s infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .correct {
+            background: rgba(0, 255, 0, 0.25);
+        }
+
+        .wrong {
+            background: rgba(255, 0, 0, 0.4);
+        }
+
+        #game {
+            display: none;
+        }
+
+        #win {
+            display: none;
+        }
+
+        /*MEJORA PARA TELÉFONOS */
+        @media (max-width: 600px) {
+
+            h1 {
+                font-size: 36px;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+
+            #timer {
+                font-size: 22px;
+            }
+
+            button {
+                font-size: 18px;
+                padding: 14px;
+            }
+
+            .book {
+                font-size: 18px;
+                padding: 12px;
+            }
+
+            .list {
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <div id="menu">
+        <h1>Ordena los libros bíblicos</h1>
+        <button onclick="startGame()">Iniciar</button>
+    </div>
+
+    <div id="game">
+        <h1>Ordena los libros bíblicos</h1>
+        <div id="timer">00:00:00</div>
+        <button onclick="checkOrder()">Verificar</button>
+        <p id="hint">Ordena de izquierda a derecha ➡️</p>
+        <p id="hint">Selecciona un libro y luego otro para intercambiarlos</p>
+
+        <h2>
+            Antiguo Testamento
+            (<span id="oldCount">0</span> / 39)
+        </h2>
+
+        <div id="oldList" class="list"></div>
+
+        <h2>
+            Nuevo Testamento
+            (<span id="newCount">0</span> / 27)
+        </h2>
+
+        <div id="newList" class="list"></div>
+    </div>
+
+    <div id="win">
+        <h1>¡Completado!</h1>
+        <p id="finalTime"></p>
+        <button onclick="restart()">Volver a jugar</button>
+    </div>
+
+    <script>
+        const oldTestament = [
+            "Genesis", "Exodo", "Levitico", "Numeros", "Deuteronomio",
+            "Josue", "Jueces", "Rut",
+            "1 Samuel", "2 Samuel", "1 Reyes", "2 Reyes",
+            "1 Cronicas", "2 Cronicas",
+            "Esdras", "Nehemias", "Ester",
+            "Job", "Salmos", "Proverbios", "Eclesiastes", "Cantares",
+            "Isaias", "Jeremias", "Lamentaciones", "Ezequiel", "Daniel",
+            "Oseas", "Joel", "Amos", "Abdias", "Jonas", "Miqueas",
+            "Nahum", "Habacuc", "Sofonias", "Hageo", "Zacarias", "Malaquias"
+        ];
+
+        const newTestament = [
+            "Mateo", "Marcos", "Lucas", "Juan",
+            "Hechos",
+            "Romanos",
+            "1 Corintios", "2 Corintios",
+            "Galatas", "Efesios", "Filipenses", "Colosenses",
+            "1 Tesalonicenses", "2 Tesalonicenses",
+            "1 Timoteo", "2 Timoteo", "Tito", "Filemon",
+            "Hebreos", "Santiago",
+            "1 Pedro", "2 Pedro",
+            "1 Juan", "2 Juan", "3 Juan",
+            "Judas",
+            "Apocalipsis"
+        ];
+
+        let currentOld = [];
+        let currentNew = [];
+        let selected = null;
+        let selectedGroup = null;
+        let startTime;
+        let timerInterval;
+
+        function shuffle(arr) {
+            return arr.sort(() => Math.random() - 0.5);
+        }
+
+        function startGame() {
+            document.getElementById("menu").style.display = "none";
+            document.getElementById("game").style.display = "block";
+            document.getElementById("win").style.display = "none";
+
+            currentOld = shuffle([...oldTestament]);
+            currentNew = shuffle([...newTestament]);
+
+            selected = null;
+            selectedGroup = null;
+
+            startTime = Date.now();
+            clearInterval(timerInterval);
+            timerInterval = setInterval(updateTimer, 1000);
+
+            render();
+        }
+
+        function formatTime(ms) {
+            let total = Math.floor(ms / 1000);
+            let h = String(Math.floor(total / 3600)).padStart(2, '0');
+            let m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+            let s = String(total % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateTimer() {
+            document.getElementById("timer").innerText = formatTime(Date.now() - startTime);
+        }
+
+        function render() {
+            renderList("oldList", currentOld, "old");
+            renderList("newList", currentNew, "new");
+            updateCounters();
+        }
+
+        function renderList(id, arr, group) {
+            const container = document.getElementById(id);
+            container.innerHTML = "";
+
+            arr.forEach((book, i) => {
+                let div = document.createElement("div");
+                div.className = "book";
+                div.innerText = book;
+
+                if (selected === i && selectedGroup === group) {
+                    div.classList.add("selected");
+                }
+
+                div.onclick = () => selectBook(i, group);
+                container.appendChild(div);
+            });
+        }
+
+        function selectBook(index, group) {
+            if (selected === null) {
+                selected = index;
+                selectedGroup = group;
+            } else {
+                if (group === selectedGroup) {
+                    let arr = group === "old" ? currentOld : currentNew;
+                    [arr[selected], arr[index]] = [arr[index], arr[selected]];
+                }
+                selected = null;
+                selectedGroup = null;
+                render();
+                checkWin();
+            }
+            render();
+        }
+
+        function checkOrder() {
+            checkList("oldList", currentOld, oldTestament);
+            checkList("newList", currentNew, newTestament);
+        }
+
+        function checkList(id, current, correct) {
+            const items = document.getElementById(id).children;
+
+            [...items].forEach((item, i) => {
+                if (current[i] === correct[i]) {
+                    item.classList.add("correct");
+                } else {
+                    item.classList.add("wrong");
+                }
+            });
+
+            setTimeout(() => {
+                [...items].forEach(item => {
+                    item.classList.remove("correct", "wrong");
+                });
+            }, 1500);
+        }
+
+        function updateCounters() {
+            let correctOld = currentOld.filter((b, i) => b === oldTestament[i]).length;
+            let correctNew = currentNew.filter((b, i) => b === newTestament[i]).length;
+
+            document.getElementById("oldCount").innerText = correctOld;
+            document.getElementById("newCount").innerText = correctNew;
+        }
+
+        function checkWin() {
+            let winOld = currentOld.every((b, i) => b === oldTestament[i]);
+            let winNew = currentNew.every((b, i) => b === newTestament[i]);
+
+            if (winOld && winNew) {
+                clearInterval(timerInterval);
+                let time = formatTime(Date.now() - startTime);
+
+                document.getElementById("game").style.display = "none";
+                document.getElementById("win").style.display = "block";
+                document.getElementById("finalTime").innerText = "Tiempo: " + time;
+            }
+        }
+
+        function restart() {
+            document.getElementById("menu").style.display = "block";
+            document.getElementById("win").style.display = "none";
+        }
+    </script>
+
+</body>
+
+</html>
